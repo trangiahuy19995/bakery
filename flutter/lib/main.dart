@@ -270,17 +270,22 @@ class _SalesSupportPageState extends State<SalesSupportPage> {
           textAlign: TextAlign.center,
         ),
         actions: [
-          AppButton(
-            label: "Xác nhận",
-            onPressed: () => Navigator.pop(context, true),
-          ),
-          AppButton(
-            label: "Hủy",
-            onPressed: () => Navigator.pop(context, false),
-            variant: AppButtonVariant.text,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppButton(
+                label: "Xác nhận",
+                onPressed: () => Navigator.pop(context, true),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              AppButton(
+                label: "Hủy",
+                onPressed: () => Navigator.pop(context, false),
+                variant: AppButtonVariant.text,
+              ),
+            ],
           ),
         ],
-        actionsAlignment: MainAxisAlignment.stretch,
       ),
     );
     if (confirmed == true && mounted) {
