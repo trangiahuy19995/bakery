@@ -1,353 +1,165 @@
 import { useMemo, useState } from "react";
+import {
+  Accordion,
+  AppHeader,
+  BottomAction,
+  Checkbox,
+  ConfirmDialog,
+  PhotoField,
+  TextField,
+} from "./design-system/components";
 
-const asset = (name: string) => `/assets/${name}`;
-
-type Employee = {
+interface Product {
   code: string;
   name: string;
-  role: string;
-  inbound: string;
-  outbound: string;
-  verified: boolean;
-  disabled?: boolean;
-};
+  received: string;
+  total: string;
+  unit: string;
+}
 
-const initialEmployees: Employee[] = [
+const products: Product[] = [
   {
     code: "123456",
-    name: "Nguyễn Văn A",
-    role: "Nhân viên bán hàng",
-    inbound: "400",
-    outbound: "600",
-    verified: true,
+    name: "Bột mì la bàn nâu 40kg",
+    received: "",
+    total: "30",
+    unit: "Thùng",
   },
   {
     code: "234567",
-    name: "Huỳnh Văn B",
-    role: "RMM",
-    inbound: "600",
-    outbound: "600",
-    verified: true,
+    name: "Bột mì la bàn nâu 20kg",
+    received: "",
+    total: "30",
+    unit: "Thùng",
   },
   {
     code: "345678",
-    name: "Đỗ Quý C",
-    role: "Supervisor",
-    inbound: "400",
-    outbound: "600",
-    verified: false,
-    disabled: true,
-  },
-  {
-    code: "456789",
-    name: "Võ Tấn D",
-    role: "Technical Baker",
-    inbound: "400",
-    outbound: "600",
-    verified: true,
+    name: "Bột mì la bàn trắng",
+    received: "",
+    total: "30",
+    unit: "Thùng",
   },
 ];
 
-function Icon({ name, size = 24 }: { name: string; size?: number }) {
-  return <img src={asset(name)} width={size} height={size} alt="" aria-hidden="true" />;
-}
-
-function ActionButton({
-  children,
-  icon,
-  variant = "outline",
-  disabled,
-  onClick,
-  type = "button",
+function ProductForm({
+  index,
+  product,
+  attached,
+  onAttach,
 }: {
-  children: React.ReactNode;
-  icon: string;
-  variant?: "primary" | "outline" | "disabled";
-  disabled?: boolean;
-  onClick?: () => void;
-  type?: "button" | "submit";
+  index: number;
+  product: Product;
+  attached: boolean;
+  onAttach: (attached: boolean) => void;
 }) {
-  return (
-    <button
-      className={`action-button ${variant}`}
-      disabled={disabled}
-      onClick={onClick}
-      type={type}
-    >
-      <Icon name={icon} />
-      <span>{children}</span>
-    </button>
-  );
-}
+  const [allowReceiving, setAllowReceiving] = useState(false);
 
-function Toggle({
-  checked,
-  onChange,
-  label,
-}: {
-  checked: boolean;
-  onChange: () => void;
-  label: string;
-}) {
   return (
-    <button
-      type="button"
-      className={`toggle ${checked ? "checked" : ""}`}
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={onChange}
-    >
-      <span />
-    </button>
+    <>
+      <TextField
+        appearance="filled"
+        defaultValue={product.code}
+        label="Mã sản phẩm"
+        readOnly
+        required
+      />
+      <TextField
+        appearance="filled"
+        defaultValue={product.name}
+        label="Tên sản phẩm"
+        readOnly
+        required
+      />
+      <Checkbox
+        checked={allowReceiving}
+        label="Khách hàng đã nhận khuyến mãi"
+        onChange={setAllowReceiving}
+      />
+      <TextField
+        disabled={!allowReceiving}
+        label="Số lượng khuyến mãi chưa nhận"
+        placeholder="Nhập số lượng khuyến mãi chưa nhận"
+        required
+      />
+      <TextField
+        defaultValue={product.received}
+        disabled={!allowReceiving}
+        label="Số lượng khuyến mãi đã nhận"
+        placeholder="Nhập số lượng khuyến mãi đã nhận"
+        required
+      />
+      <TextField
+        appearance="filled"
+        defaultValue={product.total}
+        label="Tổng số lượng khuyến mãi từng khách hàng"
+        readOnly
+        required
+      />
+      <TextField appearance="filled" defaultValue={product.unit} label="Đơn vị" readOnly required />
+      <PhotoField
+        attached={attached}
+        onAdd={() => onAttach(true)}
+        onRemove={() => onAttach(false)}
+      />
+      <span className="product-index" aria-hidden="true">
+        {index + 1}
+      </span>
+    </>
   );
 }
 
 export default function App() {
-  const [codeQuery, setCodeQuery] = useState("");
-  const [nameQuery, setNameQuery] = useState("");
-  const [appliedCode, setAppliedCode] = useState("");
-  const [appliedName, setAppliedName] = useState("");
-  const [defaultInbound, setDefaultInbound] = useState("400");
-  const [defaultOutbound, setDefaultOutbound] = useState("600");
-  const [employees, setEmployees] = useState(initialEmployees);
-  const [page, setPage] = useState(1);
-  const [activeTab, setActiveTab] = useState(0);
-  const [savedSignature, setSavedSignature] = useState(
-    JSON.stringify({ defaultInbound: "400", defaultOutbound: "600", employees: initialEmployees }),
-  );
+  const [expanded, setExpanded] = useState(() => products.map(() => true));
+  const [photos, setPhotos] = useState(() => products.map(() => false));
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const complete = useMemo(() => photos.every(Boolean), [photos]);
 
-  const currentSignature = JSON.stringify({ defaultInbound, defaultOutbound, employees });
-  const dirty = currentSignature !== savedSignature;
-
-  const visibleEmployees = useMemo(
-    () =>
-      employees.filter(
-        (employee) =>
-          employee.code.toLowerCase().includes(appliedCode.toLowerCase()) &&
-          employee.name.toLocaleLowerCase("vi").includes(appliedName.toLocaleLowerCase("vi")),
-      ),
-    [employees, appliedCode, appliedName],
-  );
-
-  const resetAll = () => {
-    setCodeQuery("");
-    setNameQuery("");
-    setAppliedCode("");
-    setAppliedName("");
-    setDefaultInbound("400");
-    setDefaultOutbound("600");
-    setEmployees(initialEmployees);
-    setPage(1);
-  };
-
-  const updateEmployee = (index: number, patch: Partial<Employee>) => {
-    const employeeCode = visibleEmployees[index]?.code;
-    setEmployees((current) =>
-      current.map((employee) =>
-        employee.code === employeeCode ? { ...employee, ...patch } : employee,
-      ),
+  const updatePhoto = (index: number, attached: boolean) => {
+    setPhotos((current) =>
+      current.map((value, itemIndex) => (itemIndex === index ? attached : value)),
     );
   };
 
   return (
-    <div className="app-shell">
-      <header className="top-navigation">
-        <img className="top-navigation-art" src={asset("1eca3.png")} alt="" />
-        <nav className="breadcrumbs" aria-label="Đường dẫn">
-          <button>Cài đặt và Quản trị hệ thống</button>
-          <span>&gt;</span>
-          <button>Tham số</button>
-          <span>&gt;</span>
-          <strong>Kiểm tra khoảng cách</strong>
-        </nav>
-      </header>
-
-      <aside className="side-navigation" aria-label="Điều hướng chính">
-        <img src={asset("6f34e.png")} alt="" />
-      </aside>
-
-      <main className="main-card">
-        <div className="tabs" role="tablist" aria-label="Cài đặt khoảng cách">
-          {["Kiểm Soát Khoảng Cách", "Cảnh báo chưa viếng thăm"].map((tab, index) => (
-            <button
-              key={tab}
-              role="tab"
-              aria-selected={activeTab === index}
-              className={activeTab === index ? "active" : ""}
-              onClick={() => setActiveTab(index)}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-
-        <div className="top-actions">
-          <ActionButton icon="41fbc.svg" onClick={resetAll}>
-            Đặt Lại
-          </ActionButton>
-          <ActionButton
-            icon="5ed15.svg"
-            variant={dirty ? "outline" : "disabled"}
-            disabled={!dirty}
-            onClick={() => setSavedSignature(currentSignature)}
+    <main className="app-shell">
+      <AppHeader title="Ghi nhận CT hỗ trợ bán hàng" />
+      <div className="section-label">Chương trình khuyến mãi kèm hàng bán</div>
+      <div className="form-content">
+        {products.map((product, index) => (
+          <Accordion
+            expanded={expanded[index]}
+            key={product.code}
+            onToggle={() =>
+              setExpanded((current) =>
+                current.map((value, itemIndex) => (itemIndex === index ? !value : value)),
+              )
+            }
+            title={`${product.code.slice(0, 4)}- ${product.name}`}
           >
-            Lưu lại
-          </ActionButton>
-        </div>
-
-        <form
-          className="search-panel"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setAppliedCode(codeQuery);
-            setAppliedName(nameQuery);
-          }}
-        >
-          <div className="search-fields">
-            <label>
-              <span>Mã Nhân Viên</span>
-              <input
-                value={codeQuery}
-                onChange={(event) => setCodeQuery(event.target.value)}
-                placeholder="Nhập mã nhân viên"
-              />
-            </label>
-            <label>
-              <span>Tên Nhân Viên</span>
-              <input
-                value={nameQuery}
-                onChange={(event) => setNameQuery(event.target.value)}
-                placeholder="Nhập tên nhân viên"
-              />
-            </label>
-          </div>
-          <div className="search-actions">
-            <ActionButton icon="d7c1e.svg" variant="primary" type="submit">
-              Tìm kiếm
-            </ActionButton>
-            <ActionButton
-              icon="ddf39.svg"
-              onClick={() => {
-                setCodeQuery("");
-                setNameQuery("");
-                setAppliedCode("");
-                setAppliedName("");
-              }}
-            >
-              Làm Mới
-            </ActionButton>
-          </div>
-        </form>
-
-        <div className="defaults-row">
-          <label>
-            <span>
-              Bán Kính Vào Điểm Khách Hàng Mặc Định Toàn Hệ Thống (M)<b>*</b>
-            </span>
-            <input
-              value={defaultInbound}
-              onChange={(event) => setDefaultInbound(event.target.value)}
+            <ProductForm
+              attached={photos[index]}
+              index={index}
+              onAttach={(attached) => updatePhoto(index, attached)}
+              product={product}
             />
-          </label>
-          <label>
-            <span>
-              Bán Kính Ra Điểm Khách Hàng Mặc Định Toàn Hệ Thống (M)<b>*</b>
-            </span>
-            <input
-              value={defaultOutbound}
-              onChange={(event) => setDefaultOutbound(event.target.value)}
-            />
-          </label>
+          </Accordion>
+        ))}
+      </div>
+      {submitted && (
+        <div className="success-message" role="status">
+          Đã ghi nhận chương trình hỗ trợ bán hàng.
         </div>
-
-        <section className="table-section" aria-label="Danh sách nhân viên">
-          <div className="table-toolbar">
-            <div className="entry-summary">
-              <span>Hiển thị 1 đến 20 trên tổng số 100 mục</span>
-              <label>
-                Hiển thị
-                <span className="page-size">
-                  20 <Icon name="8515c.svg" size={16} />
-                </span>
-                Mục
-              </label>
-            </div>
-            <div className="pagination" aria-label="Phân trang">
-              <button onClick={() => setPage(1)} aria-label="Trang đầu">
-                <Icon name="d02aa.svg" size={20} />
-              </button>
-              <button onClick={() => setPage(Math.max(1, page - 1))} aria-label="Trang trước">
-                <Icon name="c2a2e.svg" size={20} />
-              </button>
-              {[1, 2, 3].map((number) => (
-                <button
-                  key={number}
-                  className={page === number ? "current" : ""}
-                  onClick={() => setPage(number)}
-                >
-                  {number}
-                </button>
-              ))}
-              <button onClick={() => setPage(Math.min(3, page + 1))} aria-label="Trang sau">
-                <Icon name="9f390.svg" size={20} />
-              </button>
-              <button onClick={() => setPage(3)} aria-label="Trang cuối">
-                <Icon name="ce6a9.svg" size={20} />
-              </button>
-            </div>
-          </div>
-
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Mã Nhân Viên</th>
-                  <th>Tên Nhân Viên</th>
-                  <th>Vai Trò</th>
-                  <th>Bán Kính Vào Điểm Khách Hàng Riêng (M)</th>
-                  <th>Bán Kính Ra Điểm Khách Hàng Riêng (M)</th>
-                  <th>Xác Minh Khoảng Cách</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleEmployees.map((employee, index) => (
-                  <tr key={employee.code}>
-                    <td>{employee.code}</td>
-                    <td>{employee.name}</td>
-                    <td>{employee.role}</td>
-                    <td>
-                      <input
-                        aria-label={`Bán kính vào của ${employee.name}`}
-                        disabled={employee.disabled}
-                        value={employee.inbound}
-                        onChange={(event) => updateEmployee(index, { inbound: event.target.value })}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        aria-label={`Bán kính ra của ${employee.name}`}
-                        disabled={employee.disabled}
-                        value={employee.outbound}
-                        onChange={(event) =>
-                          updateEmployee(index, { outbound: event.target.value })
-                        }
-                      />
-                    </td>
-                    <td>
-                      <Toggle
-                        checked={employee.verified}
-                        label={`Xác minh khoảng cách cho ${employee.name}`}
-                        onChange={() => updateEmployee(index, { verified: !employee.verified })}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </main>
-    </div>
+      )}
+      <BottomAction disabled={!complete} label="Gửi" onClick={() => setDialogOpen(true)} />
+      <ConfirmDialog
+        onCancel={() => setDialogOpen(false)}
+        onConfirm={() => {
+          setDialogOpen(false);
+          setSubmitted(true);
+        }}
+        open={dialogOpen}
+      />
+    </main>
   );
 }
